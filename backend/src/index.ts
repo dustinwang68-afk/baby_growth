@@ -11,6 +11,7 @@ import logRoutes from "./routes/logs.js";
 import diaryRoutes from "./routes/diaries.js";
 import mediaRoutes from "./routes/media.js";
 import timelineRoutes from "./routes/timeline.js";
+import milestoneRoutes from "./routes/milestones.js";
 import backupRoutes from "./routes/backup.js";
 
 const app = Fastify({ logger: true });
@@ -47,6 +48,7 @@ await app.register(logRoutes);
 await app.register(diaryRoutes);
 await app.register(mediaRoutes);
 await app.register(timelineRoutes);
+await app.register(milestoneRoutes);
 await app.register(backupRoutes);
 
 const port = Number(process.env.PORT) || 4000;

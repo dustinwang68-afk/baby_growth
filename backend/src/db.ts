@@ -192,6 +192,24 @@ const migrations: { name: string; sql: string }[] = [
       CREATE INDEX idx_comments_diary ON comments(diary_id);
     `,
   },
+  {
+    name: "0002_milestones",
+    sql: `
+      CREATE TABLE milestones (
+        id TEXT PRIMARY KEY,
+        family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+        baby_id TEXT NOT NULL REFERENCES babies(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        note TEXT,
+        occurred_at TIMESTAMPTZ NOT NULL,
+        media_id TEXT REFERENCES media(id) ON DELETE SET NULL,
+        created_by TEXT NOT NULL REFERENCES users(id),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+      CREATE INDEX idx_milestones_family_time ON milestones(family_id, occurred_at);
+    `,
+  },
 ];
 
 export async function runMigrations() {

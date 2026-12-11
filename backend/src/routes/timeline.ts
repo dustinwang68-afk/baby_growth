@@ -9,6 +9,8 @@ const LOG_TYPE_LABEL: Record<string, string> = {
   vaccine: "疫苗",
   medical: "体温/用药",
   other: "其他",
+  growth_weight: "体重记录",
+  growth_height: "身高记录",
 };
 
 interface TimelineQuery {
@@ -82,6 +84,10 @@ export default async function timelineRoutes(app: FastifyInstance) {
           detail = endedIso ? `${occurredIso.slice(11, 16)} - ${endedIso.slice(11, 16)}` : "入睡";
         } else if (l.type === "medical") {
           detail = l.value_number ? `${l.value_number}°C` : l.value_text || "";
+        } else if (l.type === "growth_weight") {
+          detail = l.value_number ? `${l.value_number} kg` : "";
+        } else if (l.type === "growth_height") {
+          detail = l.value_number ? `${l.value_number} cm` : "";
         } else {
           detail = l.value_text || "";
         }

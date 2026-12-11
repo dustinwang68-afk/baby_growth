@@ -3,7 +3,11 @@ import { nanoid } from "nanoid";
 import { query, queryOne } from "../db.js";
 import { requireAuth, requireFamily } from "../auth.js";
 
-const LOG_TYPES = ["feeding", "sleep", "diaper", "vaccine", "medical", "other"];
+// growth_weight/growth_height piggyback on the same daily_logs table:
+// value_number holds the weight (kg) or height (cm), occurred_at is the
+// measurement date. This avoids a dedicated growth table since the shape
+// (one numeric value + a timestamp + an optional note) is identical.
+const LOG_TYPES = ["feeding", "sleep", "diaper", "vaccine", "medical", "other", "growth_weight", "growth_height"];
 
 interface LogBody {
   type: string;

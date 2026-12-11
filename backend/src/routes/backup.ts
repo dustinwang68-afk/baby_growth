@@ -24,10 +24,11 @@ export default async function backupRoutes(app: FastifyInstance) {
     );
     const comments = await query("SELECT * FROM comments WHERE family_id = $1", [familyId]);
     const media = await query("SELECT * FROM media WHERE family_id = $1", [familyId]);
+    const milestones = await query("SELECT * FROM milestones WHERE family_id = $1", [familyId]);
 
     const payload = {
       format: "baby-growth-backup",
-      version: 2,
+      version: 3,
       exported_at: new Date().toISOString(),
       family,
       baby,
@@ -36,6 +37,7 @@ export default async function backupRoutes(app: FastifyInstance) {
       diary_media,
       comments,
       media,
+      milestones,
     };
 
     reply.header("Content-Disposition", `attachment; filename="baby-backup-${Date.now()}.json"`);
@@ -144,10 +146,35 @@ export default async function backupRoutes(app: FastifyInstance) {
           );
         }
 
+        for (const ms of body.milestones || []) {
+          // The milestone's cover photo, if any, was already re-inserted
+          // in the media loop above under a fresh id; fall back to no
+          // cover rather than failing the import if that media row was
+          // missing from the backup for some reason.
+          const newMediaId = ms.media_id ? idRemap.get(ms.media_id) || null : null;
+          await run(
+            `INSERT INTO milestones (id, family_id, baby_id, title, note, occurred_at, media_id, created_by, created_at, updated_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+            [
+              remap(ms.id),
+              familyId,
+              babyRow.id,
+              ms.title,
+              ms.note,
+              ms.occurred_at,
+              newMediaId,
+              request.authUser.id,
+              ms.created_at,
+              ms.updated_at,
+            ]
+          );
+        }
+
         return {
           daily_logs: (body.daily_logs || []).length,
           diaries: (body.diaries || []).length,
           comments: (body.comments || []).length,
+          milestones: (body.milestones || []).length,
         };
       });
 

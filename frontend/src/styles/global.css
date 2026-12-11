@@ -396,6 +396,21 @@ select {
   border-radius: var(--radius-sm);
 }
 
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.album-grid img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  background: var(--white);
+}
+
 .avatar {
   width: 56px;
   height: 56px;

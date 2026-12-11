@@ -73,3 +73,17 @@ export async function uploadImagePair(
     storagePath: originalPath,
   };
 }
+
+/**
+ * Best-effort delete of both the original and thumbnail objects for a
+ * media row. `storagePath` is the original's path (e.g. "fam123/abc/
+ * original.jpg"); the thumbnail always lives alongside it as "thumb.jpg".
+ * Failures are swallowed by the caller's own try/catch — losing the DB
+ * row's reference matters far more than a dangling storage object.
+ */
+export async function deleteImagePair(storagePath: string): Promise<void> {
+  const supabase = getSupabase();
+  const thumbPath = storagePath.replace(/\/[^/]+$/, "/thumb.jpg");
+  const paths = thumbPath === storagePath ? [storagePath] : [storagePath, thumbPath];
+  await supabase.storage.from(SUPABASE_BUCKET).remove(paths);
+}

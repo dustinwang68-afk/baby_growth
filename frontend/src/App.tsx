@@ -12,7 +12,9 @@ import Diary from "./pages/Diary";
 import More from "./pages/More";
 import Settings from "./pages/Settings";
 import Backup from "./pages/Backup";
-import Placeholder from "./pages/Placeholder";
+import Album from "./pages/Album";
+import Growth from "./pages/Growth";
+import Milestone from "./pages/Milestone";
 
 function FullScreenLoading() {
   return (
@@ -128,11 +130,31 @@ export default function App() {
           }
         />
         <Route
-          path="/placeholder/:name"
+          path="/album"
           element={
             <RequireFamily>
               <MainLayout>
-                <Placeholder />
+                <Album />
+              </MainLayout>
+            </RequireFamily>
+          }
+        />
+        <Route
+          path="/growth"
+          element={
+            <RequireFamily>
+              <MainLayout>
+                <Growth />
+              </MainLayout>
+            </RequireFamily>
+          }
+        />
+        <Route
+          path="/milestone"
+          element={
+            <RequireFamily>
+              <MainLayout>
+                <Milestone />
               </MainLayout>
             </RequireFamily>
           }
