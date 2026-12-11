@@ -46,7 +46,10 @@ export default async function backupRoutes(app: FastifyInstance) {
     "/api/backup/import",
     { preHandler: [requireAuth, requireFamily] },
     async (request, reply) => {
-      const body = request.body;
+      // Annotated `any` explicitly: TypeScript's control-flow narrowing of
+      // `unknown` through the truthy/format checks below would otherwise
+      // collapse this to `{}`, breaking every `body.xxx` access that follows.
+      const body: any = request.body;
       if (!body || body.format !== "baby-growth-backup") {
         return reply.code(400).send({ error: "invalid_backup", message: "备份文件格式不正确" });
       }
