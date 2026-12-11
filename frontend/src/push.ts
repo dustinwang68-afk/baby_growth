@@ -43,7 +43,11 @@ export async function enablePush(): Promise<void> {
   if (!subscription) {
     subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(publicKey),
+      // Cast needed because lib.dom's PushSubscriptionOptionsInit expects
+      // BufferSource, and TS's Uint8Array<ArrayBufferLike> (as returned by
+      // `new Uint8Array(n)`) isn't structurally assignable to that in
+      // current TS/lib.dom versions even though it works fine at runtime.
+      applicationServerKey: urlBase64ToUint8Array(publicKey) as BufferSource,
     });
   }
 
@@ -66,5 +70,3 @@ export async function disablePush(): Promise<void> {
     // this device even if telling the server about it fails.
   }
 }
-
-export { ApiError };
