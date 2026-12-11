@@ -31,8 +31,13 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 
 function RequireFamily({ children }: { children: React.ReactNode }) {
   const { user, loading, hasFamily } = useAuth();
-  if (loading || hasFamily === null) return <FullScreenLoading />;
+  // Check auth loading/user state before hasFamily: when there's no token,
+  // bootstrap() never sets hasFamily (it stays at its initial `null`), so
+  // checking `hasFamily === null` first stranded logged-out visitors on the
+  // loading screen forever instead of redirecting them to /login.
+  if (loading) return <FullScreenLoading />;
   if (!user) return <Navigate to="/login" replace />;
+  if (hasFamily === null) return <FullScreenLoading />;
   if (!hasFamily) return <Navigate to="/family-setup" replace />;
   return <>{children}</>;
 }
