@@ -210,6 +210,21 @@ const migrations: { name: string; sql: string }[] = [
       CREATE INDEX idx_milestones_family_time ON milestones(family_id, occurred_at);
     `,
   },
+  {
+    name: "0003_push_subscriptions",
+    sql: `
+      CREATE TABLE push_subscriptions (
+        id TEXT PRIMARY KEY,
+        family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        endpoint TEXT NOT NULL UNIQUE,
+        p256dh TEXT NOT NULL,
+        auth TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+      CREATE INDEX idx_push_subscriptions_family ON push_subscriptions(family_id);
+    `,
+  },
 ];
 
 export async function runMigrations() {

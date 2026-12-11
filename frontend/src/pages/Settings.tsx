@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import Loading, { ErrorBanner } from "../components/Loading";
+import { disablePush, enablePush, getCurrentSubscription, isPushSupported } from "../push";
 
 interface Baby {
   id: string;
@@ -38,6 +39,38 @@ export default function Settings() {
   const [birthday, setBirthday] = useState("");
   const [gender, setGender] = useState("unknown");
 
+  const [pushSupported] = useState(isPushSupported());
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMsg, setPushMsg] = useState<string | null>(null);
+
+  const refreshPushStatus = useCallback(async () => {
+    if (!isPushSupported()) return;
+    const sub = await getCurrentSubscription();
+    setPushSubscribed(!!sub);
+  }, []);
+
+  async function onTogglePush() {
+    setPushBusy(true);
+    setPushMsg(null);
+    try {
+      if (pushSubscribed) {
+        await disablePush();
+        setPushSubscribed(false);
+        setPushMsg("已关闭每日提醒");
+      } else {
+        await enablePush();
+        setPushSubscribed(true);
+        setPushMsg("已开启，每天18:00会提醒记录宝宝的日常");
+      }
+    } catch (err) {
+      setPushMsg(err instanceof Error ? err.message : "操作失败，请重试");
+    } finally {
+      setPushBusy(false);
+      setTimeout(() => setPushMsg(null), 4000);
+    }
+  }
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -61,7 +94,8 @@ export default function Settings() {
 
   useEffect(() => {
     load();
-  }, [load]);
+    refreshPushStatus();
+  }, [load, refreshPushStatus]);
 
   async function onSave(e: React.FormEvent) {
     e.preventDefault();
@@ -135,6 +169,31 @@ export default function Settings() {
           ))}
         </div>
       )}
+
+      <div className="card">
+        <div className="section-title" style={{ marginTop: 0 }}>每日提醒</div>
+        {pushSupported ? (
+          <>
+            <div className="text-sm">
+              开启后，每天晚上18:00会收到一条推送通知，提醒记录宝宝今天的喂养、睡眠等日常。
+              家里每个人都需要自己打开App并开启一次。
+            </div>
+            {pushMsg && <div className="text-sm" style={{ marginTop: 6 }}>{pushMsg}</div>}
+            <button
+              className={pushSubscribed ? "btn btn-ghost" : "btn btn-primary"}
+              style={{ marginTop: 14 }}
+              onClick={onTogglePush}
+              disabled={pushBusy}
+            >
+              {pushBusy ? "处理中..." : pushSubscribed ? "关闭每日提醒" : "开启每日18:00提醒"}
+            </button>
+          </>
+        ) : (
+          <div className="text-sm">
+            当前浏览器不支持推送通知。iPhone 需要先把本应用添加到主屏幕（分享 → 添加到主屏幕）后，在主屏幕图标里打开才能开启。
+          </div>
+        )}
+      </div>
 
       <div className="card">
         <div className="section-title" style={{ marginTop: 0 }}>当前账号</div>

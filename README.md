@@ -101,6 +101,40 @@ git push -u origin main
 
 至此，手机和电脑都可以打开上面那个 `github.io` 链接使用了，而且可以"添加到主屏幕"安装成 PWA。
 
+### 第 5 步：开启"每天 18:00 推送提醒"（可选）
+
+这一步让家庭成员每天 18:00 收到一条提醒记录宝宝日常的推送通知。原理是 Web Push：每个人需要先在"设置"页里点一次"开启每日 18:00 提醒"（浏览器会弹出"允许通知"），之后服务器才能定时推给他们。
+
+1. **生成一对 VAPID 密钥**（用于给推送签名，不是任何人的账号密码，是这个 App 专用的一组随机密钥）。本地有 Node 的话：
+   ```bash
+   node -e '
+   const crypto = require("crypto");
+   function b64urlToBuf(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return Buffer.from(s,"base64");}
+   function bufToB64url(b){return b.toString("base64").replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+   const {publicKey,privateKey}=crypto.generateKeyPairSync("ec",{namedCurve:"prime256v1"});
+   const pub=publicKey.export({format:"jwk"}), priv=privateKey.export({format:"jwk"});
+   const x=b64urlToBuf(pub.x), y=b64urlToBuf(pub.y), d=b64urlToBuf(priv.d);
+   console.log("VAPID_PUBLIC_KEY="+bufToB64url(Buffer.concat([Buffer.from([4]),x,y])));
+   console.log("VAPID_PRIVATE_KEY="+bufToB64url(d));
+   '
+   ```
+   也可以用 `npx web-push generate-vapid-keys`。
+2. **再生成一个随机密钥**作为定时任务的口令（谁都可以，比如 `openssl rand -hex 32`），记作 `CRON_SECRET`。
+3. 回到 Render 后端的 **Environment**，新增：
+
+   | 变量名 | 值 |
+   |---|---|
+   | `VAPID_PUBLIC_KEY` | 第 1 步生成的公钥 |
+   | `VAPID_PRIVATE_KEY` | 第 1 步生成的私钥 |
+   | `VAPID_SUBJECT` | `mailto:` 加你的邮箱，例如 `mailto:you@example.com`（推送协议要求，不会展示给用户） |
+   | `PUSH_CRON_SECRET` | 第 2 步生成的 `CRON_SECRET`，两边必须完全一致 |
+
+   保存后 Render 会自动重新部署一次。
+4. 仓库页面 → **Settings → Secrets and variables → Actions → Secrets** 标签页（注意是 **Secrets**，不是 Variables）→ **New repository secret**：
+   - Name: `CRON_SECRET`
+   - Value: 第 2 步生成的同一个值
+5. `.github/workflows/daily-push.yml` 会在每天 UTC 10:00（即北京/新加坡时间 18:00）自动调用后端触发推送，无需手动操作；也可以在 **Actions** 标签页手动点 "Run workflow" 立即测试一次。GitHub 的定时任务偶尔会晚几分钟触发，属于正常现象。
+
 ---
 
 ## 三、PWA 怎么安装 / 验证
@@ -219,6 +253,7 @@ baby-growth-app/
 - **Supabase 免费项目 7 天无活动会自动暂停**：若全家出远门超过一周没打开 app，再打开时可能需要去 Supabase 控制台点一下 "Resume project"（数据不会丢，只是需要手动唤醒）。
 - **一人一家庭**的简化模型，和此前版本一致；多家庭切换需要额外的 UI。
 - 多设备同步仍是"刷新可见"，不是 WebSocket 实时推送。
+- **每日 18:00 推送提醒**（见第五步）依赖 iOS/Android 浏览器的 Web Push 支持：iPhone 需要先"添加到主屏幕"、从主屏幕图标打开才能收到推送（Safari 网页标签页里不支持）；触发时间由 GitHub Actions 的定时任务决定，可能有几分钟误差；长期不用的设备收到的推送会在发送失败后自动清理订阅记录。
 - 没有自动化测试，依赖手工验收步骤（见第九节）。
 
 ---

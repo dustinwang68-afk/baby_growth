@@ -1,0 +1,30 @@
+name: Daily 18:00 push reminder
+
+# Render's free tier spins the backend down after a period of inactivity,
+# so an in-process cron job (e.g. node-cron) inside the server can't be
+# trusted to still be running at 18:00 — the instance might be asleep.
+# This workflow calls the backend's /api/push/trigger-daily endpoint on a
+# schedule instead: the HTTP request itself wakes a sleeping Render
+# instance, and the endpoint then sends the push notifications.
+#
+# Setup required (see README): a repository variable API_BASE_URL (same
+# one used by deploy-pages.yml) and a repository *secret* CRON_SECRET that
+# matches the backend's PUSH_CRON_SECRET environment variable on Render.
+
+on:
+  schedule:
+    # 10:00 UTC = 18:00 China Standard Time / Singapore Time (both UTC+8,
+    # neither observes daylight saving, so this offset never needs
+    # adjusting). GitHub's scheduler can run a few to several minutes
+    # late, especially on the free tier — treat 18:00 as approximate.
+    - cron: "0 10 * * *"
+  workflow_dispatch: {}
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call backend trigger-daily endpoint
+        run: |
+          curl -fsS -X POST "${{ vars.API_BASE_URL }}/api/push/trigger-daily" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}"
