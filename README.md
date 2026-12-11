@@ -41,11 +41,8 @@ git push -u origin main
 
 1. 打开 [supabase.com](https://supabase.com) → 用 GitHub 账号注册/登录 → **New Project**。
 2. 随便填项目名，设置一个数据库密码（**记下来**，后面要用），区域选离你最近的（比如 Singapore）。
-3. 等 1-2 分钟项目创建完成后，左侧菜单 **Project Settings → Database**，找到 **Connect** 按钮，弹出的面板里选 **"Session pooler"**（⚠️ 不要选 "Direct connection"，那个是 IPv6-only，Render 连不上），复制那一条连接串，形如：
-   ```
-   postgresql://postgres.xxxxxxxxxxxx:[YOUR-PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres
-   ```
-   把 `[YOUR-PASSWORD]` 替换成第 2 步设置的数据库密码。这一整条就是后面要填的 `DATABASE_URL`。
+3. 等 1-2 分钟项目创建完成后，左侧菜单 **Project Settings → Database**，找到 **Connect** 按钮，弹出的面板里选 **"Session pooler"**（⚠️ 不要选 "Direct connection"，那个是 IPv6-only，Render 连不上），记下 **Connection parameters** 里的 `host`、`port`、`user`、`database` 四个值（下一步要分别填到 Render 的环境变量里）。
+   > 不建议手动拼接完整的 `postgresql://user:password@host:port/db` 连接串再粘到 Render——如果密码里有特殊字符需要做 URL 转义，手动拼接很容易出错且不易察觉（后端会报 `password authentication failed`，看起来像密码错了，其实是拼接格式错了）。本项目的后端支持直接用 `PGHOST`/`PGPORT`/`PGUSER`/`PGPASSWORD`/`PGDATABASE` 五个独立变量，密码整个粘到 `PGPASSWORD` 一个字段里就行，不用手动拼接。
 4. 左侧菜单 **Storage** → **New bucket**，名字填 `media`，**Public bucket 打开**（这样上传的照片才能直接显示），创建。
 5. 左侧菜单 **Project Settings → API**，记下两个值：
    - **Project URL**（形如 `https://xxxx.supabase.co`）→ 对应 `SUPABASE_URL`
@@ -65,8 +62,12 @@ git push -u origin main
 
    | 变量名 | 值 |
    |---|---|
-   | `DATABASE_URL` | 第 2 步拿到的 Supabase Session pooler 连接串 |
-   | `JWT_SECRET` | 随便一串长随机字符串，例如用 `openssl rand -hex 32` 生成 |
+   | `PGHOST` | 第 2 步 Session pooler 的 host，形如 `aws-0-ap-southeast-1.pooler.supabase.com` |
+   | `PGPORT` | `5432` |
+   | `PGUSER` | 第 2 步 Session pooler 的 user，形如 `postgres.xxxxxxxxxxxx` |
+   | `PGPASSWORD` | 第 2 步设置的数据库密码（整个密码粘贴进去，不用拼接、不用转义） |
+   | `PGDATABASE` | `postgres` |
+   | `JWT_SECRET` | 随便一串长随机字符串，例如用 `openssl rand -hex 32` 生成，或者点 Render 环境变量输入框旁边的 "Generate" |
    | `CORS_ORIGIN` | 先填 `*`，等第 4 步拿到 GitHub Pages 域名后回来改成那个域名（例如 `https://你的用户名.github.io`） |
    | `SUPABASE_URL` | 第 2 步的 Project URL |
    | `SUPABASE_SERVICE_ROLE_KEY` | 第 2 步的 service_role 密钥 |

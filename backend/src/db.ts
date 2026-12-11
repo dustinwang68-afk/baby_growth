@@ -9,25 +9,46 @@ const { Pool, types } = pg;
 // stores (baby's birthday), so keep it as the raw string.
 types.setTypeParser(1082, (val: string) => val);
 
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) {
-  throw new Error(
-    "DATABASE_URL 未设置。请在 .env / 部署平台的环境变量里填写 Postgres 连接串（例如 Supabase 的 Connection string）。"
-  );
-}
-
 // Supabase (and most managed Postgres providers) require TLS but use a
 // certificate that Node's default trust store won't always validate in
 // every environment, so we relax verification unless the deployment opts
 // into strict mode via PGSSL_REJECT_UNAUTHORIZED=true.
 const useSsl = process.env.PGSSL !== "disable";
 const strictSsl = process.env.PGSSL_REJECT_UNAUTHORIZED === "true";
+const ssl = useSsl ? { rejectUnauthorized: strictSsl } : undefined;
+const poolSize = Number(process.env.PG_POOL_MAX) || 5;
 
-export const pool = new Pool({
-  connectionString,
-  ssl: useSsl ? { rejectUnauthorized: strictSsl } : undefined,
-  max: Number(process.env.PG_POOL_MAX) || 5,
-});
+// Prefer discrete PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE variables when
+// present. Pasting a raw password into its own single-line field is far
+// less error-prone than hand-assembling a postgresql:// URL (which also
+// requires percent-encoding any special characters in the password) into a
+// platform's env-var textbox — a mistake that silently produces an
+// "authentication failed" error at runtime rather than a visible typo.
+// DATABASE_URL remains supported for anyone who already has a full
+// connection string (e.g. copied straight from Supabase).
+const pgHost = process.env.PGHOST;
+const connectionString = process.env.DATABASE_URL;
+
+let poolConfig: pg.PoolConfig;
+if (pgHost) {
+  poolConfig = {
+    host: pgHost,
+    port: Number(process.env.PGPORT) || 5432,
+    user: process.env.PGUSER,
+    password: process.env.PGPASSWORD,
+    database: process.env.PGDATABASE || "postgres",
+    ssl,
+    max: poolSize,
+  };
+} else if (connectionString) {
+  poolConfig = { connectionString, ssl, max: poolSize };
+} else {
+  throw new Error(
+    "数据库连接未配置。请设置 PGHOST/PGUSER/PGPASSWORD/PGDATABASE（推荐），或设置 DATABASE_URL（例如 Supabase 的 Connection string）。"
+  );
+}
+
+export const pool = new Pool(poolConfig);
 
 export async function query<T = any>(text: string, params: any[] = []): Promise<T[]> {
   const res = await pool.query(text, params);
