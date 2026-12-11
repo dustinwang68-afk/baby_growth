@@ -1,0 +1,52 @@
+# Local, all-in-one way to try the whole app on one machine before you
+# deploy it for real (frontend → GitHub Pages, backend → Render, database
+# & photos → Supabase — see README). This compose file spins up a local
+# Postgres instead of Supabase so you don't need any cloud account just to
+# poke around; photo upload will show a clear error until you fill in the
+# SUPABASE_* variables below with a real (free) Supabase project.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=baby
+      - POSTGRES_PASSWORD=baby
+      - POSTGRES_DB=baby_growth
+    volumes:
+      - baby_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U baby -d baby_growth"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - PORT=4000
+      - JWT_SECRET=${JWT_SECRET:-please-change-this-secret-in-production}
+      - CORS_ORIGIN=${CORS_ORIGIN:-*}
+      - DATABASE_URL=postgres://baby:baby@postgres:5432/baby_growth
+      - PGSSL=disable
+      - SUPABASE_URL=${SUPABASE_URL:-}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-}
+      - SUPABASE_STORAGE_BUCKET=${SUPABASE_STORAGE_BUCKET:-media}
+    expose:
+      - "4000"
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      - backend
+
+volumes:
+  baby_pg_data:

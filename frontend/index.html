@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffb6c6" />
+    <meta name="description" content="全家一起记录宝宝的喂养、睡眠、日记与成长瞬间" />
+
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+
+    <!-- iOS "Add to Home Screen" support: Safari ignores most of the web
+         manifest, these legacy meta tags are what actually make it behave
+         like an installed app (hide the browser chrome, use our icon). -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="宝宝成长档案" />
+
+    <title>宝宝成长档案</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./src/main.tsx"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          const swUrl = new URL("sw.js", document.baseURI).toString();
+          navigator.serviceWorker.register(swUrl).catch(() => {
+            // Offline support is a nice-to-have; a failed registration
+            // (e.g. running over plain http in dev) shouldn't block the app.
+          });
+        });
+      }
+    </script>
+  </body>
+</html>
