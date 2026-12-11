@@ -83,7 +83,7 @@ git push -u origin main
 2. 仓库页面 → **Settings → Secrets and variables → Actions → Variables** 标签页 → **New repository variable**：
    - Name: `API_BASE_URL`
    - Value: 第 3 步拿到的 Render 地址，**不要带结尾斜杠**，例如 `https://baby-growth-backend-xxxx.onrender.com`
-3. 本地先各自生成一次依赖锁定文件再提交（CI 需要用到）：
+3.（可选，但建议做）本地各自跑一次 `npm install` 并把生成的 `package-lock.json` 提交上去，这样依赖版本是锁定的、构建更快更稳定：
    ```bash
    cd backend && npm install && cd ..
    cd frontend && npm install && cd ..
@@ -91,6 +91,7 @@ git push -u origin main
    git commit -m "chore: add lockfiles"
    git push
    ```
+   不做这一步也完全可以直接进行下一步——CI 工作流不依赖锁定文件。
 4. push 到 `main` 会自动触发 `.github/workflows/deploy-pages.yml`（仓库页面 **Actions** 标签页能看到进度），几分钟后完成，访问：
    ```
    https://<你的用户名>.github.io/<仓库名>/
