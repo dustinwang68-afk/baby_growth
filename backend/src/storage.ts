@@ -33,10 +33,13 @@ export interface UploadedImage {
 }
 
 /**
- * Uploads an original image buffer and its pre-generated thumbnail buffer
- * to the Supabase Storage bucket, scoped under the family's id, and
- * returns their public URLs. The bucket must be created as **public** in
- * the Supabase dashboard (see README) so these URLs work without signing.
+ * Uploads an original file (photo or video) and its pre-generated
+ * thumbnail buffer, if any, to the Supabase Storage bucket, scoped under
+ * the family's id, and returns their public URLs. Pass `thumbnail: null`
+ * for files with no thumbnail (e.g. videos) — the "thumb" URL then just
+ * points at the original file. The bucket must be created as **public**
+ * in the Supabase dashboard (see README) so these URLs work without
+ * signing.
  */
 export async function uploadImagePair(
   familyId: string,

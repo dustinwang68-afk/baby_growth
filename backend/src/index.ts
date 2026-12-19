@@ -37,7 +37,10 @@ await app.register(jwt, {
   sign: { expiresIn: "30d" },
 });
 await app.register(multipart, {
-  limits: { fileSize: 15 * 1024 * 1024 },
+  // Hard ceiling for any upload; media.ts enforces the tighter per-type
+  // limits (15MB photos, 50MB videos) and returns a friendlier message
+  // before a file ever gets this large.
+  limits: { fileSize: 50 * 1024 * 1024 },
 });
 
 app.get("/api/health", async () => ({ ok: true }));

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import Loading, { ErrorBanner } from "../components/Loading";
 import EmptyState from "../components/EmptyState";
@@ -138,6 +139,7 @@ export default function Diary() {
 
   return (
     <div className="page">
+      <Link to="/more" className="link-btn">← 返回</Link>
       <div className="row-between" style={{ margin: "6px 0 16px" }}>
         <h1 style={{ fontSize: 20, margin: 0 }}>家人日记</h1>
         <button className="btn btn-primary btn-sm" onClick={() => setComposerOpen(true)}>

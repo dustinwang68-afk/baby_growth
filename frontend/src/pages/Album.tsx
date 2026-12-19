@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import Loading, { ErrorBanner } from "../components/Loading";
 import EmptyState from "../components/EmptyState";
@@ -8,7 +7,12 @@ interface MediaItem {
   id: string;
   url: string;
   thumb_url: string;
+  mime_type: string;
   created_at: string;
+}
+
+function isVideo(m: MediaItem) {
+  return m.mime_type?.startsWith("video/");
 }
 
 export default function Album() {
@@ -48,14 +52,14 @@ export default function Album() {
       }
       await load();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "图片上传失败");
+      setError(err instanceof ApiError ? err.message : "上传失败");
     } finally {
       setUploading(false);
     }
   }
 
   async function onDelete(item: MediaItem) {
-    if (!confirm("确定要删除这张照片吗？")) return;
+    if (!confirm(isVideo(item) ? "确定要删除这个视频吗？" : "确定要删除这张照片吗？")) return;
     try {
       await api.delete(`/api/media/${item.id}`);
       setViewing(null);
@@ -67,39 +71,56 @@ export default function Album() {
 
   return (
     <div className="page">
-      <Link to="/more" className="link-btn">← 返回</Link>
       <div className="row-between" style={{ margin: "6px 0 16px" }}>
         <h1 style={{ fontSize: 20, margin: 0 }}>相册</h1>
         <button className="btn btn-ghost btn-sm" disabled={uploading} onClick={() => fileInputRef.current?.click()}>
-          {uploading ? "上传中..." : "📷 添加照片"}
+          {uploading ? "上传中..." : "📷 添加照片/视频"}
         </button>
-        <input ref={fileInputRef} type="file" accept="image/*" multiple hidden onChange={onPickFiles} />
+        <input ref={fileInputRef} type="file" accept="image/*,video/*" multiple hidden onChange={onPickFiles} />
       </div>
 
       {loading && <Loading text="正在加载相册..." />}
       {error && !loading && <ErrorBanner message={error} />}
       {!loading && !error && media.length === 0 && (
-        <EmptyState emoji="📷" title="相册还是空的" hint="点击右上角添加第一张照片吧" />
+        <EmptyState emoji="📷" title="相册还是空的" hint="点击右上角添加第一张照片或视频吧" />
       )}
 
       {!loading && media.length > 0 && (
         <div className="album-grid">
-          {media.map((m) => (
-            <img key={m.id} src={m.thumb_url} alt="" loading="lazy" onClick={() => setViewing(m)} />
-          ))}
+          {media.map((m) =>
+            isVideo(m) ? (
+              <div key={m.id} className="album-tile" onClick={() => setViewing(m)}>
+                <video src={m.thumb_url} muted preload="metadata" />
+                <div className="play-badge">
+                  <span>▶</span>
+                </div>
+              </div>
+            ) : (
+              <img key={m.id} src={m.thumb_url} alt="" loading="lazy" onClick={() => setViewing(m)} />
+            )
+          )}
         </div>
       )}
 
       {viewing && (
         <div className="modal-overlay" style={{ alignItems: "center" }} onClick={() => setViewing(null)}>
           <div style={{ maxWidth: "92vw", maxHeight: "80vh" }} onClick={(e) => e.stopPropagation()}>
-            <img src={viewing.url} alt="" style={{ maxWidth: "100%", maxHeight: "70vh", borderRadius: "var(--radius-md)", display: "block" }} />
+            {isVideo(viewing) ? (
+              <video
+                src={viewing.url}
+                controls
+                autoPlay
+                style={{ maxWidth: "100%", maxHeight: "70vh", borderRadius: "var(--radius-md)", display: "block" }}
+              />
+            ) : (
+              <img src={viewing.url} alt="" style={{ maxWidth: "100%", maxHeight: "70vh", borderRadius: "var(--radius-md)", display: "block" }} />
+            )}
             <div className="row-between" style={{ marginTop: 12 }}>
               <span className="text-sm" style={{ color: "#fff" }}>
                 {new Date(viewing.created_at).toLocaleDateString("zh-CN")}
               </span>
               <button className="btn btn-danger btn-sm" onClick={() => onDelete(viewing)}>
-                删除照片
+                {isVideo(viewing) ? "删除视频" : "删除照片"}
               </button>
             </div>
           </div>

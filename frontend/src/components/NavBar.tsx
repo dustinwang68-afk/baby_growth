@@ -11,9 +11,11 @@ const icons = {
       <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-5 9l2 2 4-4" />
     </svg>
   ),
-  diary: (
+  album: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z" />
+      <rect x="3" y="6" width="18" height="14" rx="2" />
+      <path d="M8 6l1.5-2.5h5L16 6" />
+      <circle cx="12" cy="13" r="3.2" />
     </svg>
   ),
   more: (
@@ -28,7 +30,7 @@ const icons = {
 const items: { to: string; label: string; icon: keyof typeof icons }[] = [
   { to: "/", label: "时间轴", icon: "timeline" },
   { to: "/logs", label: "记录", icon: "logs" },
-  { to: "/diary", label: "日记", icon: "diary" },
+  { to: "/album", label: "相册", icon: "album" },
   { to: "/more", label: "更多", icon: "more" },
 ];
 

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 const menu = [
   { to: "/settings", emoji: "⚙️", label: "宝宝信息与设置" },
   { to: "/backup", emoji: "💾", label: "数据备份与恢复" },
-  { to: "/album", emoji: "📷", label: "相册" },
+  { to: "/diary", emoji: "📔", label: "日记" },
   { to: "/growth", emoji: "📈", label: "生长曲线" },
   { to: "/milestone", emoji: "🏆", label: "里程碑" },
 ];
