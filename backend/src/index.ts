@@ -14,6 +14,7 @@ import timelineRoutes from "./routes/timeline.js";
 import milestoneRoutes from "./routes/milestones.js";
 import pushRoutes from "./routes/push.js";
 import backupRoutes from "./routes/backup.js";
+import recipeRoutes from "./routes/recipes.js";
 
 const app = Fastify({ logger: true });
 
@@ -55,6 +56,7 @@ await app.register(timelineRoutes);
 await app.register(milestoneRoutes);
 await app.register(pushRoutes);
 await app.register(backupRoutes);
+await app.register(recipeRoutes);
 
 const port = Number(process.env.PORT) || 4000;
 const host = process.env.HOST || "0.0.0.0";

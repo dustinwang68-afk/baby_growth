@@ -22,6 +22,7 @@ interface Member {
   display_name: string;
   email: string;
   role: string;
+  is_parent: boolean;
 }
 
 export default function Settings() {
@@ -43,6 +44,8 @@ export default function Settings() {
   const [pushSubscribed, setPushSubscribed] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushMsg, setPushMsg] = useState<string | null>(null);
+
+  const [parentBusyId, setParentBusyId] = useState<string | null>(null);
 
   const refreshPushStatus = useCallback(async () => {
     if (!isPushSupported()) return;
@@ -117,6 +120,20 @@ export default function Settings() {
     }
   }
 
+  const isOwner = members.find((m) => m.id === user?.id)?.role === "owner";
+
+  async function onToggleParent(member: Member) {
+    setParentBusyId(member.id);
+    try {
+      await api.put(`/api/families/members/${member.id}/parent`, { is_parent: !member.is_parent });
+      setMembers((prev) => prev.map((m) => (m.id === member.id ? { ...m, is_parent: !m.is_parent } : m)));
+    } catch (err) {
+      alert(err instanceof ApiError ? err.message : "操作失败，请重试");
+    } finally {
+      setParentBusyId(null);
+    }
+  }
+
   function onLogout() {
     logout();
     navigate("/login", { replace: true });
@@ -161,10 +178,27 @@ export default function Settings() {
           <div className="text-sm">把邀请码分享给家人，让他们一起记录</div>
           <div className="invite-code-box">{family.invite_code}</div>
           <div className="section-title">家庭成员（{members.length}）</div>
+          <div className="text-sm" style={{ marginBottom: 10 }}>
+            标记为「家长」的成员可以修改「辅食推荐」里每天的推荐内容，其他家人只能查看和确认。
+          </div>
           {members.map((m) => (
             <div key={m.id} className="row-between" style={{ marginBottom: 8 }}>
-              <span>{m.display_name}{m.role === "owner" ? "（创建者）" : ""}</span>
-              <span className="text-sm">{m.email}</span>
+              <span>
+                {m.display_name}
+                {m.role === "owner" ? "（创建者）" : ""}
+                {m.is_parent && <span className="pill pill-feeding" style={{ marginLeft: 6 }}>家长</span>}
+              </span>
+              {isOwner && m.id !== user?.id ? (
+                <button
+                  className="btn btn-ghost btn-sm"
+                  disabled={parentBusyId === m.id}
+                  onClick={() => onToggleParent(m)}
+                >
+                  {parentBusyId === m.id ? "处理中..." : m.is_parent ? "取消家长" : "设为家长"}
+                </button>
+              ) : (
+                <span className="text-sm">{m.email}</span>
+              )}
             </div>
           ))}
         </div>

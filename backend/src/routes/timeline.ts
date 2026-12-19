@@ -1,29 +1,7 @@
 import type { FastifyInstance } from "fastify";
-import { query, APP_TIMEZONE } from "../db.js";
+import { query } from "../db.js";
 import { requireAuth, requireFamily } from "../auth.js";
-
-// Date.prototype.toISOString() is always UTC regardless of the Postgres
-// session timezone set in db.ts, so any clock time or calendar date shown
-// to the user must go through one of these rather than slicing an ISO
-// string directly (that was the bug: the timeline showed each item's UTC
-// time, 8 hours behind what the family actually recorded).
-const timeFormatter = new Intl.DateTimeFormat("zh-CN", {
-  timeZone: APP_TIMEZONE,
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-// en-CA's format is already YYYY-MM-DD, which is what the frontend keys
-// day groups by.
-const dateFormatter = new Intl.DateTimeFormat("en-CA", {
-  timeZone: APP_TIMEZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-const localTime = (d: Date) => timeFormatter.format(d);
-const localDate = (d: Date) => dateFormatter.format(d);
-const localMonth = (d: Date) => localDate(d).slice(0, 7);
+import { localTimeStr as localTime, localDateStr as localDate, localMonthStr as localMonth } from "../time.js";
 
 const LOG_TYPE_LABEL: Record<string, string> = {
   feeding: "喂养",

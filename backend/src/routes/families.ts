@@ -94,11 +94,43 @@ export default async function familyRoutes(app: FastifyInstance) {
       [membership.family_id]
     );
     const members = await query(
-      `SELECT u.id, u.display_name, u.email, fm.role, fm.created_at as joined_at
+      `SELECT u.id, u.display_name, u.email, fm.role, fm.is_parent, fm.created_at as joined_at
        FROM family_members fm JOIN users u ON u.id = fm.user_id
        WHERE fm.family_id = $1 ORDER BY fm.created_at ASC`,
       [membership.family_id]
     );
     return reply.send({ family, members });
   });
+
+  // Marks/unmarks a family member as a parent — parents are the only ones
+  // who can edit the daily 辅食 recommendation (see routes/recipes.ts);
+  // everyone else can still view it and tap "今天吃了推荐的辅食". Only the
+  // family's creator can grant/revoke this, same as any other family-wide
+  // setting (the invite code, the baby's info).
+  app.put<{ Params: { userId: string }; Body: { is_parent?: boolean } }>(
+    "/api/families/members/:userId/parent",
+    { preHandler: requireAuth },
+    async (request, reply) => {
+      const membership = await queryOne<{ family_id: string; role: string }>(
+        "SELECT family_id, role FROM family_members WHERE user_id = $1",
+        [request.authUser.id]
+      );
+      if (!membership) {
+        return reply.code(409).send({ error: "no_family", message: "请先创建或加入家庭" });
+      }
+      if (membership.role !== "owner") {
+        return reply.code(403).send({ error: "forbidden", message: "只有家庭创建者可以设置家长权限" });
+      }
+      const target = await queryOne<{ id: string }>(
+        "SELECT id FROM family_members WHERE family_id = $1 AND user_id = $2",
+        [membership.family_id, request.params.userId]
+      );
+      if (!target) return reply.code(404).send({ error: "not_found", message: "成员不存在" });
+      await query("UPDATE family_members SET is_parent = $1 WHERE id = $2", [
+        !!request.body?.is_parent,
+        target.id,
+      ]);
+      return reply.send({ ok: true });
+    }
+  );
 }

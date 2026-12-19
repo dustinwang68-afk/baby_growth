@@ -244,6 +244,33 @@ const migrations: { name: string; sql: string }[] = [
       CREATE INDEX idx_push_subscriptions_family ON push_subscriptions(family_id);
     `,
   },
+  {
+    name: "0004_recipe_plans",
+    sql: `
+      -- Distinguishes parents (who can edit the daily 辅食 recommendation)
+      -- from other family members (who can only view/confirm it). The
+      -- family's creator starts out as a parent by default — a sensible
+      -- default for the common case, and they can grant it to others
+      -- (e.g. a second parent who joined via invite code) from Settings.
+      ALTER TABLE family_members ADD COLUMN is_parent BOOLEAN NOT NULL DEFAULT false;
+      UPDATE family_members SET is_parent = true WHERE role = 'owner';
+
+      -- One row per family per calendar day: a parent's override of that
+      -- day's 辅食 recommendation. A day with no row here just uses the
+      -- age-based default computed in code (see recipeDefaults.ts) —
+      -- there's deliberately no table of the defaults themselves, since
+      -- they're static reference data, not per-family state.
+      CREATE TABLE recipe_plans (
+        id TEXT PRIMARY KEY,
+        family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+        plan_date DATE NOT NULL,
+        recipe_text TEXT NOT NULL,
+        updated_by TEXT NOT NULL REFERENCES users(id),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        UNIQUE(family_id, plan_date)
+      );
+    `,
+  },
 ];
 
 export async function runMigrations() {

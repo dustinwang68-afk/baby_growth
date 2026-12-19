@@ -15,6 +15,7 @@ import Backup from "./pages/Backup";
 import Album from "./pages/Album";
 import Growth from "./pages/Growth";
 import Milestone from "./pages/Milestone";
+import Recipe from "./pages/Recipe";
 
 function FullScreenLoading() {
   return (
@@ -155,6 +156,16 @@ export default function App() {
             <RequireFamily>
               <MainLayout>
                 <Milestone />
+              </MainLayout>
+            </RequireFamily>
+          }
+        />
+        <Route
+          path="/recipe"
+          element={
+            <RequireFamily>
+              <MainLayout>
+                <Recipe />
               </MainLayout>
             </RequireFamily>
           }
