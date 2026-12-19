@@ -101,12 +101,21 @@ export default async function pushRoutes(app: FastifyInstance) {
       } catch (err: any) {
         // 404/410 means the push service has permanently invalidated this
         // subscription (uninstalled, permission revoked, browser data
-        // cleared, etc.) — clean it up so we stop retrying it forever.
-        if (err?.statusCode === 404 || err?.statusCode === 410) {
+        // cleared, etc.). 401/403 means the push service rejected our
+        // VAPID credentials *for this specific subscription* — which
+        // happens whenever the subscription was created against a VAPID
+        // public key that's since been replaced (e.g. during initial
+        // setup, before the production keys were finalized): every send
+        // to it will keep failing the same way forever. All four are
+        // permanent, unrecoverable-without-resubscribing failures, so
+        // clean them up the same way rather than silently retrying (and
+        // silently failing) every single day.
+        const code = err?.statusCode;
+        if (code === 404 || code === 410 || code === 401 || code === 403) {
           await query("DELETE FROM push_subscriptions WHERE id = $1", [sub.id]);
           removed++;
         } else {
-          request.log.warn(err, "推送发送失败");
+          request.log.warn({ err, statusCode: code, body: err?.body }, "推送发送失败");
         }
       }
     }

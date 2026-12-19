@@ -37,9 +37,35 @@ export async function enablePush(): Promise<void> {
   }
 
   const { publicKey } = await api.get<{ publicKey: string }>("/api/push/public-key");
+  const desiredKey = urlBase64ToUint8Array(publicKey);
 
   const registration = await navigator.serviceWorker.ready;
   let subscription = await registration.pushManager.getSubscription();
+
+  // A subscription created against a *different* VAPID key than the one
+  // the server currently has configured will never successfully receive
+  // a push again — the push service rejects every send with it (e.g. a
+  // 401), forever, with no error visible to the user. This can happen
+  // any time the server's VAPID keys are rotated after someone already
+  // subscribed. The browser only remembers that it's subscribed, not
+  // which key it used, so compare the stored key's bytes against the
+  // server's current one and drop + recreate the subscription if they
+  // don't match, rather than silently reusing a subscription that can
+  // never work.
+  if (subscription) {
+    const existingKey = subscription.options.applicationServerKey
+      ? new Uint8Array(subscription.options.applicationServerKey as ArrayBuffer)
+      : null;
+    const matches =
+      !!existingKey &&
+      existingKey.length === desiredKey.length &&
+      existingKey.every((b, i) => b === desiredKey[i]);
+    if (!matches) {
+      await subscription.unsubscribe();
+      subscription = null;
+    }
+  }
+
   if (!subscription) {
     subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
@@ -47,7 +73,7 @@ export async function enablePush(): Promise<void> {
       // BufferSource, and TS's Uint8Array<ArrayBufferLike> (as returned by
       // `new Uint8Array(n)`) isn't structurally assignable to that in
       // current TS/lib.dom versions even though it works fine at runtime.
-      applicationServerKey: urlBase64ToUint8Array(publicKey) as BufferSource,
+      applicationServerKey: desiredKey as BufferSource,
     });
   }
 
