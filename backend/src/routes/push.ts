@@ -90,6 +90,11 @@ export default async function pushRoutes(app: FastifyInstance) {
 
     let sent = 0;
     let removed = 0;
+    // Surfaced in the response (this endpoint is already gated by the
+    // cron secret, same as everything else here) rather than only
+    // request.log.warn, since there's currently no way to read this
+    // process's logs other than through this response.
+    const errors: { statusCode: number | null; message: string }[] = [];
     for (const sub of subs) {
       try {
         await sendPush(sub, {
@@ -110,16 +115,20 @@ export default async function pushRoutes(app: FastifyInstance) {
         // permanent, unrecoverable-without-resubscribing failures, so
         // clean them up the same way rather than silently retrying (and
         // silently failing) every single day.
-        const code = err?.statusCode;
+        const code = err?.statusCode ?? null;
         if (code === 404 || code === 410 || code === 401 || code === 403) {
           await query("DELETE FROM push_subscriptions WHERE id = $1", [sub.id]);
           removed++;
         } else {
           request.log.warn({ err, statusCode: code, body: err?.body }, "推送发送失败");
+          errors.push({
+            statusCode: code,
+            message: err?.body || err?.message || String(err),
+          });
         }
       }
     }
 
-    return reply.send({ ok: true, total: subs.length, sent, removed });
+    return reply.send({ ok: true, total: subs.length, sent, removed, errors });
   });
 }
