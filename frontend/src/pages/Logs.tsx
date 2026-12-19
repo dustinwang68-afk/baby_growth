@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
+import { todayStr } from "../utils/date";
 import Loading, { ErrorBanner } from "../components/Loading";
 import EmptyState from "../components/EmptyState";
 
@@ -33,9 +34,6 @@ function toLocalInput(iso: string | null): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function todayStr() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function emptyForm(type: LogType) {
   const now = toLocalInput(new Date().toISOString());

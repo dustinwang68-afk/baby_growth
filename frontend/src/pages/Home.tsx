@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { api, ApiError } from "../api/client";
+import { localTimeStr } from "../utils/date";
 import Loading, { ErrorBanner } from "../components/Loading";
 import EmptyState from "../components/EmptyState";
 
@@ -130,7 +131,7 @@ export default function Home() {
               <div className="day-label">{formatDayLabel(day.date)}</div>
               {day.items.map((item) => (
                 <div className="timeline-item" key={`${item.kind}-${item.id}`}>
-                  <div className="time">{item.occurred_at.slice(11, 16)}</div>
+                  <div className="time">{localTimeStr(item.occurred_at)}</div>
                   <div className="content">
                     <div className="row-between">
                       <span className={pillClass(item)}>{item.title}</span>

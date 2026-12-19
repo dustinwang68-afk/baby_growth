@@ -50,6 +50,25 @@ if (pgHost) {
 
 export const pool = new Pool(poolConfig);
 
+// Every family using this app is assumed to live in China/Singapore
+// (UTC+8, no DST). Used wherever the backend buckets or formats a
+// timestamp by local calendar day/time — the timeline's month filter and
+// day grouping, the sleep "HH:mm - HH:mm" summary, and the SET TIME ZONE
+// below.
+export const APP_TIMEZONE = "Asia/Shanghai";
+
+// Without this, each new Postgres session defaults to UTC, so
+// `to_char(ts, 'YYYY-MM')` and `ts::date` (used to filter "this month" /
+// "this day") silently bucket by the UTC calendar day instead of the
+// family's actual one: a log made right after midnight local time would
+// appear to belong to the previous day/month. Setting the session
+// timezone on every new connection fixes those queries at the source.
+pool.on("connect", (client) => {
+  client.query(`SET TIME ZONE '${APP_TIMEZONE}'`).catch(() => {
+    // Non-fatal: worst case, date-bucketing queries fall back to UTC.
+  });
+});
+
 export async function query<T = any>(text: string, params: any[] = []): Promise<T[]> {
   const res = await pool.query(text, params);
   return res.rows as T[];

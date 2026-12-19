@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getToken, apiUrl } from "../api/client";
 import { api, ApiError } from "../api/client";
+import { todayStr } from "../utils/date";
 
 export default function Backup() {
   const [exporting, setExporting] = useState(false);
@@ -24,7 +25,7 @@ export default function Backup() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `baby-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `baby-backup-${todayStr()}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();

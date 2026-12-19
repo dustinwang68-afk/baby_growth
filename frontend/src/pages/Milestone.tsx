@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../api/client";
+import { todayStr } from "../utils/date";
 import Loading, { ErrorBanner } from "../components/Loading";
 import EmptyState from "../components/EmptyState";
 
@@ -18,9 +19,6 @@ interface MilestoneEntry {
   media: MediaRef | null;
 }
 
-function todayStr() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function emptyForm() {
   return { title: "", occurred_at: todayStr(), note: "" };

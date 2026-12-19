@@ -1,6 +1,29 @@
 import type { FastifyInstance } from "fastify";
-import { query } from "../db.js";
+import { query, APP_TIMEZONE } from "../db.js";
 import { requireAuth, requireFamily } from "../auth.js";
+
+// Date.prototype.toISOString() is always UTC regardless of the Postgres
+// session timezone set in db.ts, so any clock time or calendar date shown
+// to the user must go through one of these rather than slicing an ISO
+// string directly (that was the bug: the timeline showed each item's UTC
+// time, 8 hours behind what the family actually recorded).
+const timeFormatter = new Intl.DateTimeFormat("zh-CN", {
+  timeZone: APP_TIMEZONE,
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+// en-CA's format is already YYYY-MM-DD, which is what the frontend keys
+// day groups by.
+const dateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: APP_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const localTime = (d: Date) => timeFormatter.format(d);
+const localDate = (d: Date) => dateFormatter.format(d);
+const localMonth = (d: Date) => localDate(d).slice(0, 7);
 
 const LOG_TYPE_LABEL: Record<string, string> = {
   feeding: "喂养",
@@ -22,7 +45,7 @@ export default async function timelineRoutes(app: FastifyInstance) {
     "/api/timeline",
     { preHandler: [requireAuth, requireFamily] },
     async (request, reply) => {
-      const month = request.query?.month || new Date().toISOString().slice(0, 7);
+      const month = request.query?.month || localMonth(new Date());
       if (!/^\d{4}-\d{2}$/.test(month)) {
         return reply.code(400).send({ error: "invalid_month", message: "月份格式应为 YYYY-MM" });
       }
@@ -71,17 +94,20 @@ export default async function timelineRoutes(app: FastifyInstance) {
         raw: any;
       };
 
-      const toIso = (d: any) => (d instanceof Date ? d.toISOString() : d);
+      const asDate = (d: any) => (d instanceof Date ? d : new Date(d));
+      const toIso = (d: any) => asDate(d).toISOString();
 
       const items: Item[] = [];
       for (const l of logs) {
-        const occurredIso = toIso(l.occurred_at);
-        const endedIso = l.ended_at ? toIso(l.ended_at) : null;
+        const occurredDate = asDate(l.occurred_at);
+        const occurredIso = occurredDate.toISOString();
+        const endedDate = l.ended_at ? asDate(l.ended_at) : null;
+        const endedIso = endedDate ? endedDate.toISOString() : null;
         let detail = "";
         if (l.type === "feeding") {
           detail = l.value_number ? `${l.value_number} ml` : endedIso ? "母乳喂养" : "";
         } else if (l.type === "sleep") {
-          detail = endedIso ? `${occurredIso.slice(11, 16)} - ${endedIso.slice(11, 16)}` : "入睡";
+          detail = endedDate ? `${localTime(occurredDate)} - ${localTime(endedDate)}` : "入睡";
         } else if (l.type === "medical") {
           detail = l.value_number ? `${l.value_number}°C` : l.value_text || "";
         } else if (l.type === "growth_weight") {
@@ -119,7 +145,10 @@ export default async function timelineRoutes(app: FastifyInstance) {
 
       const dayMap = new Map<string, Item[]>();
       for (const item of items) {
-        const day = item.occurred_at.slice(0, 10);
+        // item.occurred_at is a UTC ISO string; group by the family's local
+        // calendar day, not the UTC one, or anything logged late at night
+        // local time would land under the wrong day's heading.
+        const day = localDate(new Date(item.occurred_at));
         const list = dayMap.get(day) || [];
         list.push(item);
         dayMap.set(day, list);

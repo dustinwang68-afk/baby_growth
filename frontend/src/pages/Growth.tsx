@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../api/client";
+import { todayStr } from "../utils/date";
 import Loading, { ErrorBanner } from "../components/Loading";
 import EmptyState from "../components/EmptyState";
 import LineChart, { type LineChartPoint } from "../components/LineChart";
@@ -14,9 +15,6 @@ interface GrowthLog {
   creator_name: string;
 }
 
-function todayStr() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function dateLabel(iso: string) {
   const d = new Date(iso);
