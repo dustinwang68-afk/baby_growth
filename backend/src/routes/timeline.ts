@@ -105,7 +105,18 @@ export default async function timelineRoutes(app: FastifyInstance) {
         const endedIso = endedDate ? endedDate.toISOString() : null;
         let detail = "";
         if (l.type === "feeding") {
-          detail = l.value_number ? `${l.value_number} ml` : endedIso ? "母乳喂养" : "";
+          // value_text disambiguates the three feeding sub-types the
+          // frontend writes (see Logs.tsx): "奶瓶" (bottle, amount in
+          // value_number), an end time set (breastfeeding, duration =
+          // ended_at - occurred_at), or anything else (辅食/solid food,
+          // with value_text holding what was eaten).
+          if (l.value_text === "奶瓶") {
+            detail = l.value_number ? `${l.value_number} ml` : "奶瓶喂养";
+          } else if (endedIso) {
+            detail = "母乳喂养";
+          } else {
+            detail = l.value_text && l.value_text !== "辅食" ? `辅食：${l.value_text}` : "辅食";
+          }
         } else if (l.type === "sleep") {
           detail = endedDate ? `${localTime(occurredDate)} - ${localTime(endedDate)}` : "入睡";
         } else if (l.type === "medical") {

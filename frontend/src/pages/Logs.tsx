@@ -44,8 +44,17 @@ function emptyForm(type: LogType) {
     value_number: "",
     value_text: "",
     note: "",
-    feedMethod: "bottle" as "bottle" | "breast",
+    feedMethod: "bottle" as "bottle" | "breast" | "solid",
   };
+}
+
+// Mirrors the detail-formatting rule in backend/src/routes/timeline.ts:
+// value_text === "奶瓶" is bottle, an end time means breastfeeding
+// (duration = ended_at - occurred_at), anything else is 辅食/solid food.
+function feedMethodOf(log: LogEntry): "bottle" | "breast" | "solid" {
+  if (log.value_text === "奶瓶") return "bottle";
+  if (log.ended_at) return "breast";
+  return "solid";
 }
 
 export default function Logs() {
@@ -97,7 +106,7 @@ export default function Logs() {
       value_number: log.value_number?.toString() || "",
       value_text: log.value_text || "",
       note: log.note || "",
-      feedMethod: log.ended_at && log.type === "feeding" ? "breast" : "bottle",
+      feedMethod: log.type === "feeding" ? feedMethodOf(log) : "bottle",
     });
     setFormError(null);
     setModalOpen(true);
@@ -124,9 +133,11 @@ export default function Logs() {
         if (form.feedMethod === "bottle") {
           body.value_number = form.value_number ? Number(form.value_number) : null;
           body.value_text = "奶瓶";
-        } else {
+        } else if (form.feedMethod === "breast") {
           body.ended_at = form.ended_at ? new Date(form.ended_at).toISOString() : null;
           body.value_text = "母乳";
+        } else {
+          body.value_text = form.value_text.trim() || "辅食";
         }
       } else if (form.type === "sleep") {
         body.ended_at = form.ended_at ? new Date(form.ended_at).toISOString() : null;
@@ -170,7 +181,10 @@ export default function Logs() {
         }
         return "母乳喂养";
       }
-      return log.value_number ? `奶瓶 ${log.value_number} ml` : "奶瓶喂养";
+      if (log.value_text === "奶瓶" || log.value_text == null) {
+        return log.value_number ? `奶瓶 ${log.value_number} ml` : "奶瓶喂养";
+      }
+      return log.value_text === "辅食" ? "辅食" : `辅食：${log.value_text}`;
     }
     if (log.type === "sleep") {
       if (log.ended_at) {
@@ -280,10 +294,11 @@ export default function Logs() {
                   <label>喂养方式</label>
                   <select
                     value={form.feedMethod}
-                    onChange={(e) => setForm((f) => ({ ...f, feedMethod: e.target.value as "bottle" | "breast" }))}
+                    onChange={(e) => setForm((f) => ({ ...f, feedMethod: e.target.value as "bottle" | "breast" | "solid" }))}
                   >
                     <option value="bottle">奶瓶（填奶量）</option>
                     <option value="breast">母乳（填时长）</option>
+                    <option value="solid">辅食（填食物）</option>
                   </select>
                 </div>
               )}
@@ -304,6 +319,13 @@ export default function Logs() {
                 <div className="field">
                   <label>奶量（ml）</label>
                   <input type="number" min="0" value={form.value_number} onChange={(e) => setForm((f) => ({ ...f, value_number: e.target.value }))} placeholder="例如 120" />
+                </div>
+              )}
+
+              {form.type === "feeding" && form.feedMethod === "solid" && (
+                <div className="field">
+                  <label>食物（可选）</label>
+                  <input value={form.value_text} onChange={(e) => setForm((f) => ({ ...f, value_text: e.target.value }))} placeholder="例如 米糊、香蕉泥" />
                 </div>
               )}
 
